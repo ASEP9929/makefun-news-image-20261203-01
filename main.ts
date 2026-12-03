@@ -1,7 +1,7 @@
-// news-image-20261203 — poster of Thursday 3 December 2026 world news.
-// Pure Node 22 stdlib: draws a 1024x1024 PNG deterministically (zlib + CRC),
-// no network, no external assets, no system fonts. A tiny 5x7 bitmap font
-// defined below renders every letter you see.
+// news-image-20261203 — one poster of Thursday 3 December 2026 world news.
+// Drawn deterministically in pure Node 22 (stdlib only, no network, no
+// external assets, no system fonts) as a 1024x1024 PNG: own zlib + CRC32
+// encoder and a hand-built 5x7 bitmap font render every pixel you see.
 import * as fs from "node:fs";
 import * as zlib from "node:zlib";
 
@@ -56,7 +56,7 @@ function thickLine(x0: number, y0: number, x1: number, y1: number, t: number, c:
   }
 }
 
-// ---- 5x7 bitmap font (rows are 5-bit values, MSB = left column) ----
+// ---- 5x7 bitmap font (each row a 5-bit value, MSB = left column) ----
 const FONT: Record<string, number[]> = {
   A: [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11],
   B: [0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e],
@@ -213,10 +213,10 @@ function iconParliament(x: number, y: number, c: number[]) {
   rect(x + 36, y + 0, 4, 6, GOLD);
 }
 function iconQuake(x: number, y: number, c: number[]) {
-  // seismograph zigzag
-  let px0 = x + 4, py0 = y + 26;
+  // seismograph zigzag: walk the trace point by point from the left edge.
+  let qx = x + 4, qy = y + 26;
   const pts: [number, number][] = [[4, 26], [16, 26], [22, 8], [28, 46], [34, 14], [40, 40], [46, 26], [60, 26], [66, 12], [72, 26]];
-  for (const [a, b] of pts) { thickLine(px0, py0, x + a, y + b, 3, c); px0 = x + a; py0 = y + b; }
+  for (const [a, b] of pts) { thickLine(qx, qy, x + a, y + b, 3, c); qx = x + a; qy = y + b; }
   // cracked ground
   thickLine(x + 6, y + 56, x + 24, y + 66, 3, INK);
   thickLine(x + 24, y + 66, x + 34, y + 58, 3, INK);
@@ -272,12 +272,15 @@ const STORIES: Story[] = [
 ];
 
 // ---- compose ----
+// The day this poster sums up, shown in the header and the footer alike.
+const DAY_LINE = "THURSDAY 3 DECEMBER 2026";
+const FOOTER_LINE = "NEWS OF THURSDAY 3 DECEMBER 2026  •  MAKE.FUN";
 rect(0, 0, W, H, PAPER);
 // header band
 rect(0, 0, W, 168, NAVY);
 rect(0, 164, W, 4, GOLD);
 drawTextCentered(0, W, 26, "THE WORLD IN ONE DAY", 3, GOLD);
-drawTextCentered(0, W, 66, "THURSDAY 3 DECEMBER 2026", 6, WHITE);
+drawTextCentered(0, W, 66, DAY_LINE, 6, WHITE);
 drawTextCentered(0, W, 124, "SIX STORIES FROM SIX CORNERS OF THE WORLD", 2, [200, 205, 215]);
 
 // panels: 2 cols x 3 rows
@@ -308,7 +311,7 @@ STORIES.forEach((s, i) => {
 
 // footer
 rect(0, 976, W, 48, NAVY);
-drawTextCentered(0, W, 993, "NEWS OF THURSDAY 3 DECEMBER 2026  •  MAKE.FUN", 2, WHITE);
+drawTextCentered(0, W, 993, FOOTER_LINE, 2, WHITE);
 
 // ---- PNG encode (filter 0 rows, zlib deflate, CRC32) ----
 const CRC_TABLE = new Int32Array(256);
